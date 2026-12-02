@@ -1,0 +1,133 @@
+<div align="center">
+🐧 TIL: 리눅스 기본 명령어 복습 + 짝 PC와 ROS 2 연결
+
+이미지 표시 이미지 표시 이미지 표시 이미지 표시
+
+</div>
+
+리눅스 터미널 기본 명령어, 환경변수, 패키지 설치를 복습하고 실습 문제를 풀었다. 이어서 짝 PC와 같은 네트워크로 연결해 ROS 2 turtlesim으로 그림을 그렸다.
+
+📑 목차
+수업 중 확인 문제
+환경변수
+패키지 설치
+실습 문제 복기
+짝 PC와 ROS 2 연결
+오늘의 핵심 정리
+느낀 점
+1. 📝 수업 중 확인 문제
+문제	답 / 명령어
+/usr/bin에서 이름에 ros가 들어간 프로그램 수	7개
+홈 폴더의 숨김 파일·폴더 수	13개
+실행 중인 프로세스 수	593개
+디스크 남은 용량	df -h (현재 폴더 기준: df -h .)
+메모리 남은 용량	free -h
+디스크가 꽉 찼을 때 어떤 폴더가 용량을 먹는지는 du -sh *로 찾는다.
+실시간으로 메모리를 보려면 watch -n 1 free -h (종료는 Ctrl+C)
+
+[!TIP] 메모리는 free 열보다 available 열을 봐야 정확하다. 리눅스는 남는 메모리를 디스크 캐시로 적극 활용하기 때문이다.
+
+<!-- 이미지: df -h, free -h 결과 1~2장 --> <!-- ![free -h 결과](images/free-h.png) -->
+2. 🌱 환경변수
+
+[!IMPORTANT] 환경변수는 프로그램에 전달되는 설정값이다. 터미널이 가진 메모장에 비유할 수 있다.
+
+bash
+echo $HOME; echo $PATH; printenv | grep ROS
+
+export MY_NAME=Juhee                          # 이 터미널에서만 유지
+echo 'export MY_NAME=Juhee' >> ~/.bashrc      # 새 터미널에서도 유지
+source ~/.bashrc                              # 지금 터미널에 바로 적용
+방법	유지 범위
+export	현재 터미널만 (닫으면 사라짐)
+.bashrc에 추가 + source	새 터미널에서도 유지
+3. 📦 패키지 설치
+
+패키지는 설치할 수 있게 묶어 둔 소프트웨어다.
+
+bash
+sudo apt update                 # 패키지 목록을 새로 받음
+sudo apt install <패키지 이름>   # 설치
+apt search <단어>                # 이름을 모를 때 검색
+4. 🧩 실습 문제 복기
+
+못 푼 문제 위주로 정리했다.
+
+1번 · 경로 쓰기
+bash
+pwd > ../answers/q1.txt
+
+[!WARNING] answers 앞에 경로를 안 적어서 못 풀었다. 절대경로든 상대경로든 앞 경로가 있어야 한다.
+
+6번 · grep으로 로그 찾기
+bash
+grep "ERROR" logs/robot_day1.log > answers/q6.txt
+
+l1_linux 상위 폴더에 있어서 경로를 따로 쓰지 않아도 됐다. (PPT p.27 참고)
+
+7번 · 실행 권한 + 결과 저장
+bash
+chmod +x hello.sh
+./hello.sh > ../answers/q7.txt
+8번 · 백그라운드 실행 후 종료
+bash
+python3 scripts/busy.py &          # 백그라운드 실행
+pgrep -af busy                     # 프로세스 번호 확인
+pgrep -af busy > answers/q8.txt
+kill 11708                         # 확인한 번호로 종료
+9번 · 환경변수 영구 설정
+bash
+echo 'export L1_TEAM=team03' >> ~/.bashrc
+source ~/.bashrc
+echo $L1_TEAM    # team03
+10번 · find
+bash
+find l1_linux -type f -name "secret_*" > l1_linux/answers/q10.txt
+
+find는 시작 위치에서 하위 디렉터리를 전부 뒤져 조건에 맞는 항목을 출력한다. 그래서 시작 위치가 맞아야 하고, 저장할 디렉터리가 실제로 있어야 한다.
+
+<details> <summary>🔍 <code>No such file or directory</code> 에러가 날 때</summary> <br>
+find: 'l1_linux': No such file or directory
+
+pwd와 ls로 현재 위치를 확인하거나 절대경로를 쓴다. 나는 홈 폴더로 이동한 뒤 find를 실행해서 해결했다.
+
+</details> <!-- 이미지: q10 결과 1장 --> <!-- ![q10 결과](images/q10.png) -->
+5. 🐢 짝 PC와 ROS 2 연결
+연결 확인
+bash
+ping 10.2.161.44
+ssh 계정@10.2.161.44
+
+[!NOTE] ROS 2는 같은 네트워크에 있으면 따로 설정하지 않아도 서로를 자동으로 찾는다. 다만 ROS_DOMAIN_ID가 같아야 서로 보인다.
+
+동작 구조
+ssh 계정@IP
+ros2 topic pub
+내 PC(SSH 접속)
+짝 PC
+turtlesim_node(거북이 창)
+/turtle1/cmd_vel
+
+거북이는 /turtle1/cmd_vel 토픽으로 속도 명령을 받아 움직인다.
+
+막혔던 것과 해결
+증상	원인	해결
+ssh 비밀번호 입력 시 화면에 아무것도 안 뜸	리눅스는 비밀번호를 칠 때 글자를 표시하지 않음	정상이므로 그냥 입력 후 엔터
+ping이 응답 없이 멈춤	서로 다른 네트워크이거나 IP가 바뀜	ip a로 IP를 다시 확인
+qt.qpa.xcb: could not connect to display	SSH에는 창(GUI)을 띄울 화면이 연결되지 않음	ssh -X, DISPLAY=:0, 또는 짝 PC에서 직접 노드 실행
+Waiting for at least 1 matching subscription(s)...	명령을 받을 거북이 노드가 없거나 도메인 ID가 다름	turtlesim_node를 같은 도메인 ID로 먼저 실행
+
+[!TIP] ros2 topic pub의 -w 1 옵션은 구독자(거북이)가 연결될 때까지 기다리라는 뜻이다. 거북이를 못 찾으면 무한 대기하는 게 정상 동작이다.
+
+<!-- 이미지: ping 성공 화면, 짝 PC에서 집이 그려진 결과 화면 --> <!-- ![ping 성공](images/ping.png) --> <!-- ![집 그리기 결과](images/house.png) -->
+6. ✅ 오늘의 핵심 정리
+pwd, ls로 내 위치를 먼저 확인한다.
+절대경로와 상대경로는 현재 위치에 따라 쓰는 법이 달라진다.
+>는 덮어쓰기, >>는 뒤에 덧붙이기
+실행하려면 chmod +x로 실행 권한을 준다.
+&는 백그라운드 실행, kill은 프로세스 종료
+현재 터미널에만 적용되는 설정과 .bashrc에 적어 계속 적용되는 설정은 다르다.
+권한 문제가 생기면 ls -l로 소유자와 권한을 확인해서 원인을 찾는다.
+터미널은 입출력 창이고, 셸은 명령어를 해석해서 실행하는 프로그램(통역사-실행기)이다.
+7. 💭 느낀 점
+<!-- 오늘 가장 오래 걸린 문제와 그걸 해결하며 알게 된 것을 한두 줄로 적기 -->
